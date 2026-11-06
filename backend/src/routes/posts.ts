@@ -31,10 +31,10 @@ function generateSlug(title: string): string {
 // GET /api/posts — List published posts (public)
 router.get("/", (req: Request, res: Response): void => {
   const db = getDb();
-  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const page = Math.max(1, parseInt(req.query.page as string, 10) || 1);
   const limit = Math.min(
     50,
-    Math.max(1, parseInt(req.query.limit as string) || 10),
+    Math.max(1, parseInt(req.query.limit as string, 10) || 10),
   );
   const category = req.query.category as string | undefined;
   const offset = (page - 1) * limit;
@@ -55,7 +55,7 @@ router.get("/", (req: Request, res: Response): void => {
 
   const posts = db
     .prepare(
-      `SELECT id, slug, title, excerpt, image, category, author, published_at, read_time, created_at
+      `SELECT id, slug, title, excerpt, image, category, author, published, published_at, read_time, created_at
        FROM posts ${whereClause}
        ORDER BY published_at DESC, created_at DESC
        LIMIT ? OFFSET ?`,
@@ -69,7 +69,7 @@ router.get("/", (req: Request, res: Response): void => {
       total,
       page,
       limit,
-      totalPages: Math.ceil(total / limit),
+      totalPages: Math.max(1, Math.ceil(total / limit)),
     },
   };
   res.json(response);
@@ -88,6 +88,31 @@ router.get("/all", requireAuth, (_req: AuthRequest, res: Response): void => {
 
   res.json({ success: true, data: posts });
 });
+
+// GET /api/posts/admin/:id — Get single post by ID including drafts (admin only)
+router.get(
+  "/admin/:id",
+  requireAuth,
+  (req: AuthRequest, res: Response): void => {
+    const id = parseInt(req.params.id, 10);
+    if (Number.isNaN(id)) {
+      res.status(400).json({ success: false, error: "Invalid post ID" });
+      return;
+    }
+
+    const db = getDb();
+    const post = db
+      .prepare("SELECT * FROM posts WHERE id = ?")
+      .get(id) as BlogPost | undefined;
+
+    if (!post) {
+      res.status(404).json({ success: false, error: "Post not found" });
+      return;
+    }
+
+    res.json({ success: true, data: post });
+  },
+);
 
 // GET /api/posts/:slug — Get single post by slug (public)
 router.get("/:slug", (req: Request, res: Response): void => {
@@ -146,12 +171,10 @@ router.post("/", requireAuth, (req: AuthRequest, res: Response): void => {
     res.status(201).json({ success: true, data: post });
   } catch (err: unknown) {
     if (err instanceof Error && err.message.includes("UNIQUE constraint")) {
-      res
-        .status(409)
-        .json({
-          success: false,
-          error: "A post with this slug already exists",
-        });
+      res.status(409).json({
+        success: false,
+        error: "A post with this slug already exists",
+      });
     } else {
       throw err;
     }
@@ -160,8 +183,13 @@ router.post("/", requireAuth, (req: AuthRequest, res: Response): void => {
 
 // PUT /api/posts/:id — Update post (admin only)
 router.put("/:id", requireAuth, (req: AuthRequest, res: Response): void => {
+  const id = parseInt(req.params.id, 10);
+  if (Number.isNaN(id)) {
+    res.status(400).json({ success: false, error: "Invalid post ID" });
+    return;
+  }
+
   const db = getDb();
-  const id = parseInt(req.params.id);
   const body: UpdatePostDTO = req.body;
 
   const existing = db.prepare("SELECT * FROM posts WHERE id = ?").get(id) as
@@ -181,44 +209,59 @@ router.put("/:id", requireAuth, (req: AuthRequest, res: Response): void => {
   const publishedAt =
     body.published && !existing.published ? now : existing.published_at;
 
-  db.prepare(
-    `UPDATE posts SET
-      slug        = COALESCE(?, slug),
-      title       = COALESCE(?, title),
-      excerpt     = COALESCE(?, excerpt),
-      content     = COALESCE(?, content),
-      image       = COALESCE(?, image),
-      category    = COALESCE(?, category),
-      author      = COALESCE(?, author),
-      published   = COALESCE(?, published),
-      published_at = ?,
-      read_time   = ?
-    WHERE id = ?`,
-  ).run(
-    body.slug ?? null,
-    body.title ?? null,
-    body.excerpt ?? null,
-    body.content ?? null,
-    body.image ?? null,
-    body.category ?? null,
-    body.author ?? null,
-    body.published !== undefined ? (body.published ? 1 : 0) : null,
-    publishedAt,
-    readTime,
-    id,
-  );
+  try {
+    db.prepare(
+      `UPDATE posts SET
+        slug        = COALESCE(?, slug),
+        title       = COALESCE(?, title),
+        excerpt     = COALESCE(?, excerpt),
+        content     = COALESCE(?, content),
+        image       = COALESCE(?, image),
+        category    = COALESCE(?, category),
+        author      = COALESCE(?, author),
+        published   = COALESCE(?, published),
+        published_at = ?,
+        read_time   = ?
+      WHERE id = ?`,
+    ).run(
+      body.slug ?? null,
+      body.title ?? null,
+      body.excerpt ?? null,
+      body.content ?? null,
+      body.image ?? null,
+      body.category ?? null,
+      body.author ?? null,
+      body.published !== undefined ? (body.published ? 1 : 0) : null,
+      publishedAt,
+      readTime,
+      id,
+    );
 
-  const updated = db
-    .prepare("SELECT * FROM posts WHERE id = ?")
-    .get(id) as unknown as BlogPost;
-  res.json({ success: true, data: updated });
+    const updated = db
+      .prepare("SELECT * FROM posts WHERE id = ?")
+      .get(id) as unknown as BlogPost;
+    res.json({ success: true, data: updated });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.includes("UNIQUE constraint")) {
+      res.status(409).json({
+        success: false,
+        error: "A post with this slug already exists",
+      });
+    } else {
+      throw err;
+    }
+  }
 });
 
 // DELETE /api/posts/:id — Delete post (admin only)
 router.delete("/:id", requireAuth, (req: AuthRequest, res: Response): void => {
-  const db = getDb();
-  const id = parseInt(req.params.id);
+  const id = parseInt(req.params.id, 10);
+  if (Number.isNaN(id)) {
+    res.status(400).json({ success: false, error: "Invalid post ID" });
+    return;
+  }
 
+  const db = getDb();
   const existing = db.prepare("SELECT id FROM posts WHERE id = ?").get(id);
   if (!existing) {
     res.status(404).json({ success: false, error: "Post not found" });

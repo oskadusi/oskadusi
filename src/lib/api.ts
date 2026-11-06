@@ -2,7 +2,7 @@
 // API Client — connects to the OSKADUSI backend
 // ============================================================================
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+const API_BASE = import.meta.env.VITE_API_URL || "/api";
 
 export interface BlogPost {
   id: number;
@@ -31,11 +31,13 @@ export interface PaginatedPosts {
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...options?.headers },
     ...options,
+    headers: { "Content-Type": "application/json", ...options?.headers },
   });
-  const json = await res.json();
-  if (!json.success) throw new Error(json.error || "API Error");
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error || `Request failed (${res.status})`);
+  }
   return json.data as T;
 }
 
@@ -60,6 +62,11 @@ export const api = {
 
   getAllPosts: (token: string) =>
     request<BlogPostSummary[]>("/posts/all", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  getAdminPost: (token: string, id: number) =>
+    request<BlogPost>(`/posts/admin/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
     }),
 

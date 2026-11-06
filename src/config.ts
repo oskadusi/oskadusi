@@ -10,7 +10,8 @@ export interface SiteConfig {
 
 export const siteConfig: SiteConfig = {
   title: "OSKADUSI - Leading Tomorrow",
-  description: "Official website of the OSKADUSI - Empowering students through leadership, innovation, and community engagement.",
+  description:
+    "Official website of the OSKADUSI - Empowering students through leadership, innovation, and community engagement.",
   language: "id",
 };
 
@@ -35,6 +36,7 @@ export const navigationConfig: NavigationConfig = {
     { label: "Programs", href: "#programs" },
     { label: "Structure", href: "#structure" },
     { label: "Events", href: "#events" },
+    { label: "News", href: "#blog" },
     { label: "Contact", href: "#contact" },
   ],
 };
@@ -47,15 +49,13 @@ export interface HeroConfig {
   title: string;
   subtitle: string;
   backgroundImage: string;
-  osisImage: string;
   copyright: string;
 }
 
 export const heroConfig: HeroConfig = {
-  title: "/LOGO_OSIS.webp",
+  title: "OSKADUSI",
   subtitle: "Inspire. Empower. Transform.",
   backgroundImage: "/OSKADUSI.webp",
-  osisImage: "/hero-osis.webp",
   copyright: "© 2026 OSKADUSI",
 };
 
@@ -73,20 +73,25 @@ export interface AboutConfig {
   image2Alt: string;
   authorImage: string;
   authorName: string;
+  authorRole: string;
   authorBio: string;
 }
 
 export const aboutConfig: AboutConfig = {
-  titleLine1: "Kami berdedikasi untuk menciptakan komunitas sekolah yang dinamis",
+  titleLine1:
+    "Kami berdedikasi untuk menciptakan komunitas sekolah yang dinamis",
   titleLine2: "di mana setiap suara siswa didengar dan dihargai.",
-  description: "OSKADUSI berfungsi sebagai jembatan antara siswa dan sekolah, menyelenggarakan acara, mengadvokasi kepentingan mahasiswa, dan menumbuhkan budaya kepemimpinan dan pelayanan. Sejak didirikan, kami telah memulai puluhan program yang sukses dan menjangkau ribuan siswa.",
+  description:
+    "OSKADUSI berfungsi sebagai jembatan antara siswa dan sekolah, menyelenggarakan acara, mengadvokasi kepentingan siswa, dan menumbuhkan budaya kepemimpinan serta pelayanan. Sejak didirikan, kami telah memulai puluhan program yang sukses dan menjangkau ribuan siswa.",
   image1: "/about-1.webp",
   image1Alt: "Rapat Dewan Siswa",
   image2: "/about-2.webp",
   image2Alt: "Siswa berkolaborasi",
   authorImage: "/president.webp",
   authorName: "Aulia N.",
-  authorBio: "Sebagai Ketua OSIS, saya percaya pada kekuatan aksi kolektif. Bersama-sama, kita dapat membangun sekolah di mana setiap siswa berkembang dan berkontribusi pada sesuatu yang lebih besar dari diri mereka sendiri.",
+  authorRole: "Ketua OSIS",
+  authorBio:
+    "Sebagai Ketua OSIS, saya percaya pada kekuatan aksi kolektif. Bersama-sama, kita dapat membangun sekolah di mana setiap siswa berkembang dan berkontribusi pada sesuatu yang lebih besar dari diri mereka sendiri.",
 };
 
 // ============================================================================
@@ -108,12 +113,33 @@ export interface WorksConfig {
 
 export const worksConfig: WorksConfig = {
   title: "Our Programs",
-  subtitle: "Initiatives designed to enrich student life and develop future leaders.",
+  subtitle:
+    "Initiatives designed to enrich student life and develop future leaders.",
   projects: [
-    { id: 1, title: "Leadership Academy", category: "Development", image: "/program-1.jpg" },
-    { id: 2, title: "Community Outreach", category: "Service", image: "/program-2.jpg" },
-    { id: 3, title: "Mentorship Program", category: "Support", image: "/program-3.jpg" },
-    { id: 4, title: "Innovation Challenge", category: "Competition", image: "/program-4.jpg" },
+    {
+      id: 1,
+      title: "Leadership Academy",
+      category: "Development",
+      image: "/program-1.jpg",
+    },
+    {
+      id: 2,
+      title: "Community Outreach",
+      category: "Service",
+      image: "/program-2.jpg",
+    },
+    {
+      id: 3,
+      title: "Mentorship Program",
+      category: "Support",
+      image: "/program-3.jpg",
+    },
+    {
+      id: 4,
+      title: "Innovation Challenge",
+      category: "Competition",
+      image: "/program-4.jpg",
+    },
   ],
 };
 
@@ -141,26 +167,30 @@ export const servicesConfig: ServicesConfig = {
     {
       id: "01",
       title: "Executive Board",
-      description: "The President, Vice President, Secretary, and Treasurer oversee all council operations and strategic planning.",
-      image: "/structure-1.jpg"
+      description:
+        "The President, Vice President, Secretary, and Treasurer oversee all council operations and strategic planning.",
+      image: "/structure-1.jpg",
     },
     {
       id: "02",
       title: "Events Committee",
-      description: "Plans and executes campus-wide events, from orientation week to graduation celebrations.",
-      image: "/structure-2.jpg"
+      description:
+        "Plans and executes campus-wide events, from orientation week to graduation celebrations.",
+      image: "/structure-2.jpg",
     },
     {
       id: "03",
       title: "Communications Team",
-      description: "Manages social media, newsletters, and all internal and external communications.",
-      image: "/structure-3.jpg"
+      description:
+        "Manages social media, newsletters, and all internal and external communications.",
+      image: "/structure-3.jpg",
     },
     {
       id: "04",
       title: "Student Welfare",
-      description: "Advocates for student needs and works with administration on policy improvements.",
-      image: "/structure-4.jpg"
+      description:
+        "Advocates for student needs and works with administration on policy improvements.",
+      image: "/structure-4.jpg",
     },
   ],
 };
@@ -189,22 +219,25 @@ export const testimonialsConfig: TestimonialsConfig = {
       id: 1,
       name: "Rizky Pratama",
       title: "Kelas X RPL",
-      quote: "Awalnya saya nggak pede buat ikut organisasi, tapi di sini saya jadi berani ngomong di depan orang dan ngerasa punya circle yang support banget.",
-      image: "/testimonial-1.jpg"
+      quote:
+        "Awalnya saya nggak pede buat ikut organisasi, tapi di sini saya jadi berani ngomong di depan orang dan ngerasa punya circle yang support banget.",
+      image: "/testimonial-1.jpg",
     },
     {
       id: 2,
       name: "Putri",
       title: "Kelas XI TEI",
-      quote: "Kegiatan event yang diadain bener-bener ngebantu kita belajar kerja tim. Capek sih, tapi puas banget pas acaranya sukses.",
-      image: "/testimonial-2.jpg"
+      quote:
+        "Kegiatan event yang diadain bener-bener ngebantu kita belajar kerja tim. Capek sih, tapi puas banget pas acaranya sukses.",
+      image: "/testimonial-2.jpg",
     },
     {
       id: 3,
       name: "Shandika",
       title: "Kelas XI TSM",
-      quote: "Saya dapet banyak pengalaman baru, dari yang awalnya cuma ikut-ikutan jadi malah keterusan aktif. Seru sih, banyak kenalan juga.",
-      image: "/testimonial-3.jpg"
+      quote:
+        "Saya dapet banyak pengalaman baru, dari yang awalnya cuma ikut-ikutan jadi malah keterusan aktif. Seru sih, banyak kenalan juga.",
+      image: "/testimonial-3.jpg",
     },
   ],
 };
@@ -231,34 +264,35 @@ export interface PricingConfig {
 
 export const pricingConfig: PricingConfig = {
   title: "Upcoming Events",
-  subtitle: "Join us at these exciting upcoming activities and make the most of your campus experience.",
+  subtitle:
+    "Join us at these exciting upcoming activities and make the most of your campus experience.",
   ctaButtonText: "Register Now",
   plans: [
     {
       id: 1,
       name: "Classmeet Competition",
-      price: 5,
+      price: 25000,
       unit: "per class",
       featured: true,
       features: [
         "Lomba Kompetitif antar kelas",
         "Lomba e-sport",
         "Lomba olahraga",
-        "Hadiah untuk juara"
-      ]
+        "Hadiah untuk juara",
+      ],
     },
     {
       id: 2,
       name: "Pentas Seni (PENSI)",
-      price: 10,
+      price: 15000,
       unit: "ticket",
       featured: false,
       features: [
         "Penampilan band & dance",
         "Bazar makanan",
         "Guest star lokal",
-        "Support karya siswa"
-      ]
+        "Support karya siswa",
+      ],
     },
     {
       id: 4,
@@ -270,9 +304,9 @@ export const pricingConfig: PricingConfig = {
         "Pengenalan lingkungan sekolah",
         "Games & ice breaking",
         "Materi dari OSIS",
-        "Tur fasilitas sekolah"
-      ]
-    }
+        "Tur fasilitas sekolah",
+      ],
+    },
   ],
 };
 
@@ -295,15 +329,18 @@ export const faqConfig: FAQConfig = {
   faqs: [
     {
       question: "Gimana cara bergabung dengan OSKADUSI?",
-      answer: "Kami mengadakan pemilihan di setiap awal tahun ajaran baru. jika kamu kelas 10, kamu bisa mendaftar untuk menjadi anggota OSKADUSI dengan mengisi formulir online yang akan diumumkan melalui media sosial kami. Proses seleksi melibatkan wawancara dan penilaian minat serta komitmen terhadap kegiatan OSKADUSI."
+      answer:
+        "Kami mengadakan pemilihan di setiap awal tahun ajaran baru. Jika kamu kelas 10, kamu bisa mendaftar untuk menjadi anggota OSKADUSI dengan mengisi formulir online yang akan diumumkan melalui media sosial kami. Proses seleksi melibatkan wawancara dan penilaian minat serta komitmen terhadap kegiatan OSKADUSI.",
     },
     {
       question: "Bagaimana cara saya mengusulkan acara atau inisiatif?",
-      answer: "Kami menyambut semua ide! Anda dapat mengajukan proposal atau ide melalui formulir online kami, berbicara dengan anggota dewan mana pun, atau menghadiri pertemuan umum untuk menyampaikan ide Anda secara langsung."
+      answer:
+        "Kami menyambut semua ide! Anda dapat mengajukan proposal atau ide melalui formulir online kami, berbicara dengan anggota pengurus mana pun, atau menghadiri pertemuan terbuka untuk menyampaikan ide Anda secara langsung.",
     },
     {
       question: "Sumber daya apa yang disediakan oleh OSKADUSI?",
-      answer: "Kami menawarkan pelatihan kepemimpinan, peluang pendanaan acara, pengembangan soft skills, ruang belajar, dan dukungan advokasi untuk masalah mahasiswa."
+      answer:
+        "Kami menawarkan pelatihan kepemimpinan, peluang pendanaan acara, pengembangan soft skills, ruang diskusi, dan dukungan advokasi untuk aspirasi siswa.",
     },
   ],
 };
@@ -312,8 +349,9 @@ export const faqConfig: FAQConfig = {
 // Blog Section Configuration (Used for News/Events)
 // ============================================================================
 
-export interface BlogPost {
+export interface BlogPostConfigItem {
   id: number;
+  slug: string;
   title: string;
   excerpt: string;
   readTime: string;
@@ -328,33 +366,38 @@ export interface BlogConfig {
   allPostsLabel: string;
   readMoreLabel: string;
   readTimePrefix: string;
-  posts: BlogPost[];
+  posts: BlogPostConfigItem[];
 }
 
 export const blogConfig: BlogConfig = {
   title: "Latest News & Events",
-  subtitle: "Stay updated with the latest happenings and announcements from the Student Council.",
+  subtitle:
+    "Stay updated with the latest happenings and announcements from the Student Council.",
   allPostsLabel: "View All News",
   readMoreLabel: "Read More",
   readTimePrefix: "Read ",
   posts: [
     {
       id: 1,
+      slug: "annual-leadership-summit-2026",
       title: "Annual Leadership Summit Announced",
-      excerpt: "Join us for our flagship event featuring industry leaders, workshops, and networking opportunities designed to develop the next generation of leaders.",
+      excerpt:
+        "Join us for our flagship event featuring industry leaders, workshops, and networking opportunities designed to develop the next generation of leaders.",
       readTime: "3 min",
-      date: "Mar 15, 2024",
+      date: "Mar 15, 2026",
       image: "/blog-1.jpg",
-      category: "Events"
+      category: "Events",
     },
     {
       id: 2,
+      slug: "program-mentorship-baru",
       title: "New Mentorship Program Launch",
-      excerpt: "We're excited to announce our expanded mentorship program connecting upperclassmen with first-year students for academic and personal growth.",
+      excerpt:
+        "We're excited to announce our expanded mentorship program connecting upperclassmen with first-year students for academic and personal growth.",
       readTime: "4 min",
-      date: "Mar 10, 2024",
+      date: "Mar 10, 2026",
       image: "/blog-2.jpg",
-      category: "Programs"
+      category: "Programs",
     },
   ],
 };
@@ -383,11 +426,12 @@ export interface ContactConfig {
 
 export const contactConfig: ContactConfig = {
   title: "Get In Touch",
-  subtitle: "Have questions or ideas? We'd love to hear from you. Reach out to us anytime.",
+  subtitle:
+    "Have questions or ideas? We'd love to hear from you. Reach out to us anytime.",
   nameLabel: "Name *",
   emailLabel: "Email *",
   projectTypeLabel: "Inquiry Type",
-  projectTypePlaceholder: "",
+  projectTypePlaceholder: "Select inquiry type...",
   projectTypeOptions: [
     { value: "general", label: "General Inquiry" },
     { value: "event", label: "Event Proposal" },
@@ -395,7 +439,7 @@ export const contactConfig: ContactConfig = {
     { value: "partnership", label: "Partnership" },
     { value: "feedback", label: "Feedback" },
   ],
-  messageLabel: "Message",
+  messageLabel: "Message *",
   submitButtonText: "Send Message",
   image: "/contact.jpg",
 };
@@ -429,12 +473,30 @@ export const footerConfig: FooterConfig = {
     { label: "About Us", href: "#about" },
     { label: "Programs", href: "#programs" },
     { label: "Structure", href: "#structure" },
+    { label: "Events", href: "#events" },
+    { label: "Blog & News", href: "/blog" },
   ],
   navLinks2: [
-    { label: "Instagram", href: "https://www.instagram.com/osissmkn2bekasi/", icon: "Instagram" },
-    { label: "TikTok", href: "https://www.tiktok.com/@oskadusi02", icon: "Music" },
-    { label: "YouTube", href: "https://www.youtube.com/@osissmkn2kotabekasi930", icon: "Youtube" },
-    { label: "E-mail", href: "https://linkedin.com", icon: "Mail" },
+    {
+      label: "Instagram",
+      href: "https://www.instagram.com/osissmkn2bekasi/",
+      icon: "Instagram",
+    },
+    {
+      label: "TikTok",
+      href: "https://www.tiktok.com/@oskadusi02",
+      icon: "Music",
+    },
+    {
+      label: "YouTube",
+      href: "https://www.youtube.com/@osissmkn2kotabekasi930",
+      icon: "Youtube",
+    },
+    {
+      label: "E-mail",
+      href: "mailto:osissmkn2bekasi@gmail.com",
+      icon: "Mail",
+    },
   ],
   ctaText: "Join Us",
   ctaHref: "#contact",

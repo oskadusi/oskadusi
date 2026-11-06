@@ -1,148 +1,73 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Plus } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { faqConfig } from "../config";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useInView } from "../hooks/useInView";
 
 export function FAQ() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const triggersRef = useRef<ScrollTrigger[]>([]);
+  const [sectionRef, inView] = useInView<HTMLElement>({ threshold: 0.1 });
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   if (!faqConfig.title || faqConfig.faqs.length === 0) return null;
 
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const trigger = ScrollTrigger.create({
-      trigger: section,
-      start: "top 80%",
-      onEnter: () => {
-        const tl = gsap.timeline();
-
-        // Title scale in
-        tl.fromTo(
-          titleRef.current,
-          { scale: 0.9, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.7, ease: "expo.out" },
-        );
-
-        // FAQ items stagger from alternating sides
-        itemsRef.current.forEach((item, i) => {
-          if (item) {
-            const fromX = i % 2 === 0 ? -60 : 60;
-            tl.fromTo(
-              item,
-              { x: fromX, opacity: 0 },
-              { x: 0, opacity: 1, duration: 0.6, ease: "power2.out" },
-              `-=0.5`,
-            );
-          }
-        });
-      },
-      once: true,
-    });
-    triggersRef.current.push(trigger);
-
-    return () => {
-      triggersRef.current.forEach((t) => t.kill());
-      triggersRef.current = [];
-    };
-  }, []);
-
   const toggleItem = (index: number) => {
-    setOpenIndex(openIndex === index ? null : index);
+    setOpenIndex((prev) => (prev === index ? null : index));
   };
 
   return (
     <section
       ref={sectionRef}
       id="faq"
-      className="relative py-32 px-8 lg:px-16 bg-black overflow-hidden"
+      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#0c0c0c] border-t border-white/5"
     >
-      <div className="max-w-4xl mx-auto">
-        {/* Section label */}
-        <p className="text-body-sm text-white/20 font-mono mb-4 tracking-widest text-center">
-          05
-        </p>
+      <div
+        className={`max-w-3xl mx-auto section-reveal ${inView ? "visible" : ""}`}
+      >
+        {/* Header */}
+        <div className="text-center mb-14">
+          <div className="section-tag justify-center mb-4">FAQ</div>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl text-white font-semibold">
+            {faqConfig.title}
+          </h2>
+        </div>
 
-        {/* Section title */}
-        <div className="section-tag text-center justify-center mb-8">FAQ</div>
-        <h2
-          ref={titleRef}
-          className="text-h1 lg:text-display-xl text-white font-medium text-center mb-20"
-        >
-          {faqConfig.title}
-        </h2>
-
-        {/* FAQ items */}
-        <div className="space-y-0">
-          {faqConfig.faqs.map((faq, index) => (
-            <div
-              key={index}
-              ref={(el) => {
-                itemsRef.current[index] = el;
-              }}
-              className={`relative ${
-                index % 2 === 0 ? "lg:-translate-x-8" : "lg:translate-x-8"
-              }`}
-            >
-              {/* Question */}
-              <button
-                className={`w-full py-6 lg:py-8 flex items-center justify-between text-left border-b transition-all duration-300 ${
-                  openIndex === index
-                    ? "border-white"
-                    : "border-white/20 hover:border-white/40"
-                } ${
-                  openIndex !== null && openIndex !== index
-                    ? "opacity-30"
-                    : "opacity-100"
-                }`}
-                onClick={() => toggleItem(index)}
-              >
-                <h3
-                  className={`text-h5 lg:text-h4 pr-8 transition-all duration-200 ${
-                    openIndex === index
-                      ? "font-medium text-highlight"
-                      : "font-normal text-white"
-                  }`}
+        {/* Conventional aligned accordion items */}
+        <div className="divide-y divide-white/10 border-y border-white/10">
+          {faqConfig.faqs.map((faq, index) => {
+            const isOpen = openIndex === index;
+            return (
+              <div key={index}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => toggleItem(index)}
+                  className="w-full py-6 flex items-center justify-between gap-4 text-left group"
                 >
-                  {faq.question}
-                </h3>
+                  <span
+                    className={`text-base sm:text-lg font-medium transition-colors duration-200 ${
+                      isOpen
+                        ? "text-highlight"
+                        : "text-white group-hover:text-white/80"
+                    }`}
+                  >
+                    {faq.question}
+                  </span>
+                  <ChevronDown
+                    className={`w-5 h-5 flex-shrink-0 text-white/60 transition-transform duration-200 ${
+                      isOpen ? "rotate-180 text-highlight" : ""
+                    }`}
+                  />
+                </button>
 
-                {/* Plus icon */}
-                <div
-                  className={`flex-shrink-0 w-10 h-10 rounded-full border border-white/30 flex items-center justify-center transition-all duration-400 ${
-                    openIndex === index
-                      ? "bg-highlight border-highlight rotate-45 scale-120"
-                      : "hover:border-white"
-                  }`}
-                >
-                  <Plus className="w-5 h-5 text-white" />
-                </div>
-              </button>
-
-              {/* Answer */}
-              <div
-                className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  openIndex === index
-                    ? "max-h-[500px] opacity-100"
-                    : "max-h-0 opacity-0"
-                }`}
-              >
-                <div className="py-6 lg:py-8">
-                  <p className="text-body-lg text-white/70 leading-relaxed">
-                    {faq.answer}
-                  </p>
-                </div>
+                {isOpen && (
+                  <div className="pb-6 pr-8">
+                    <p className="text-sm sm:text-base text-white/70 leading-relaxed">
+                      {faq.answer}
+                    </p>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

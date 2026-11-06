@@ -1,12 +1,12 @@
 import { Request, Response, NextFunction } from "express";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(
   err: Error,
   _req: Request,
   res: Response,
-  _next: NextFunction,
+  next: NextFunction,
 ): void {
+  void next;
   console.error("[ERROR]", err.message, err.stack);
 
   res.status(500).json({

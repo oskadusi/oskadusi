@@ -1,196 +1,142 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowUpRight, Clock, Calendar } from "lucide-react";
 import { blogConfig } from "../config";
+import { api } from "../lib/api";
+import { useInView } from "../hooks/useInView";
 
-gsap.registerPlugin(ScrollTrigger);
+interface DisplayPost {
+  id: number;
+  slug: string;
+  title: string;
+  excerpt: string;
+  readTime: string;
+  date: string;
+  image: string;
+  category: string;
+}
 
 export function Blog() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const descRef = useRef<HTMLParagraphElement>(null);
-  const postsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const buttonRef = useRef<HTMLAnchorElement>(null);
-  const triggersRef = useRef<ScrollTrigger[]>([]);
+  const [sectionRef, inView] = useInView<HTMLElement>({ threshold: 0.1 });
+  const [posts, setPosts] = useState<DisplayPost[]>(blogConfig.posts);
 
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const trigger = ScrollTrigger.create({
-      trigger: section,
-      start: "top 80%",
-      onEnter: () => {
-        const tl = gsap.timeline();
-
-        // Title typewriter effect
-        if (titleRef.current) {
-          const text = titleRef.current.textContent || "";
-          titleRef.current.textContent = "";
-          titleRef.current.style.opacity = "1";
-
-          text.split("").forEach((char, i) => {
-            setTimeout(() => {
-              if (titleRef.current) {
-                titleRef.current.textContent += char;
-              }
-            }, i * 60);
-          });
-        }
-
-        // Description fade
-        tl.fromTo(
-          descRef.current,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" },
-          0.8,
+    let active = true;
+    api
+      .getPosts(1, 2)
+      .then((res) => {
+        if (!active || res.data.length === 0) return;
+        setPosts(
+          res.data.map((p) => ({
+            id: p.id,
+            slug: p.slug,
+            title: p.title,
+            excerpt: p.excerpt,
+            readTime: `${p.read_time} min`,
+            date: p.published_at
+              ? new Date(p.published_at).toLocaleDateString("id-ID", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "—",
+            image: p.image || "/blog-1.jpg",
+            category: p.category,
+          })),
         );
-
-        // Posts clip reveal
-        postsRef.current.forEach((post, i) => {
-          if (post) {
-            const image = post.querySelector(".post-image");
-            const content = post.querySelector(".post-content");
-
-            tl.fromTo(
-              image,
-              {
-                clipPath: "polygon(0 0, 0 0, 0 100%, 0 100%)",
-              },
-              {
-                clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
-                duration: 1,
-                ease: "expo.out",
-              },
-              1 + i * 0.2,
-            );
-
-            tl.fromTo(
-              content,
-              { y: 30, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" },
-              `-=0.6`,
-            );
-          }
-        });
-
-        // Button slide in
-        tl.fromTo(
-          buttonRef.current,
-          { x: 50, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.5, ease: "back.out(1.7)" },
-          "-=0.3",
-        );
-      },
-      once: true,
-    });
-    triggersRef.current.push(trigger);
+      })
+      .catch(() => {
+        // Fallback to static config posts when backend is offline
+      });
 
     return () => {
-      triggersRef.current.forEach((t) => t.kill());
-      triggersRef.current = [];
+      active = false;
     };
   }, []);
 
-  if (!blogConfig.title || blogConfig.posts.length === 0) return null;
+  if (!blogConfig.title || posts.length === 0) return null;
 
   return (
     <section
       ref={sectionRef}
       id="blog"
-      className="relative py-32 px-8 lg:px-16 bg-black overflow-hidden"
+      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#080808] border-t border-white/5"
     >
-      <div className="max-w-7xl mx-auto">
+      <div
+        className={`max-w-7xl mx-auto section-reveal ${inView ? "visible" : ""}`}
+      >
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between mb-16">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-14">
           <div>
-            <p className="text-body-sm text-white/20 font-mono mb-4 tracking-widest">
-              08
-            </p>
-            <h2
-              ref={titleRef}
-              className="text-h1 lg:text-display-xl text-white font-medium mb-4 opacity-0"
-            >
+            <div className="section-tag mb-4">News & Updates</div>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl text-white font-semibold mb-3">
               {blogConfig.title}
             </h2>
-            <p ref={descRef} className="text-body-lg text-white/60 max-w-xl">
+            <p className="text-base lg:text-lg text-white/60 max-w-xl">
               {blogConfig.subtitle}
             </p>
           </div>
 
-          <a
-            ref={buttonRef}
-            href="/blog"
-            className="hidden lg:flex items-center gap-2 text-body text-white/60 hover:text-white transition-colors duration-300 mt-8 lg:mt-0 group"
+          <Link
+            to="/blog"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 hover:text-highlight transition-colors duration-200 group self-start sm:self-auto"
           >
             {blogConfig.allPostsLabel}
-            <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform duration-300" />
-          </a>
+            <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
+          </Link>
         </div>
 
         {/* Blog posts grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          {blogConfig.posts.map((post, index) => (
-            <div
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {posts.map((post) => (
+            <Link
               key={post.id}
-              ref={(el) => {
-                postsRef.current[index] = el;
-              }}
-              className="group cursor-pointer"
+              to={`/blog/${post.slug}`}
+              className="group block rounded-lg overflow-hidden bg-[#111111] border border-white/10 hover:border-highlight/40 transition-colors duration-300"
             >
               {/* Image */}
-              <div className="post-image relative aspect-[16/9] overflow-hidden mb-6">
+              <div className="relative aspect-[16/9] overflow-hidden bg-[#181818]">
                 <img
                   src={post.image}
                   alt={post.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
 
-                {/* Category tag */}
-                <div className="absolute top-4 left-4 px-4 py-2 bg-highlight/80 backdrop-blur-sm">
-                  <span className="text-body-sm text-white">
-                    {post.category}
-                  </span>
+                <div className="absolute top-4 left-4 px-3 py-1 rounded bg-highlight text-xs font-semibold text-white">
+                  {post.category}
                 </div>
-
-                {/* Hover overlay */}
-                <div className="absolute inset-0 bg-highlight/0 group-hover:bg-highlight/10 transition-colors duration-300" />
               </div>
 
               {/* Content */}
-              <div className="post-content">
-                {/* Meta */}
-                <div className="flex items-center gap-6 mb-4 text-body-sm text-white/50">
-                  <span className="flex items-center gap-2">
-                    <Clock className="w-4 h-4" />
+              <div className="p-6 lg:p-7">
+                <div className="flex items-center gap-5 mb-3 text-xs text-white/45">
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
                     {blogConfig.readTimePrefix}
                     {post.readTime}
                   </span>
-                  <span className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4" />
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" />
                     {post.date}
                   </span>
                 </div>
 
-                {/* Title */}
-                <h3 className="text-h4 lg:text-h3 text-white font-medium mb-3 group-hover:text-highlight transition-colors duration-300 relative">
+                <h3 className="text-xl lg:text-2xl text-white font-semibold mb-2.5 group-hover:text-highlight transition-colors duration-200">
                   {post.title}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-highlight group-hover:w-full transition-all duration-300" />
                 </h3>
 
-                {/* Excerpt */}
-                <p className="text-body text-white/60 leading-relaxed">
+                <p className="text-sm lg:text-base text-white/60 leading-relaxed line-clamp-2 mb-4">
                   {post.excerpt}
                 </p>
 
-                {/* Read more */}
-                <div className="flex items-center gap-2 mt-4 text-body-sm text-white/40 group-hover:text-white transition-colors duration-300">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/50 group-hover:text-highlight transition-colors duration-200">
                   {blogConfig.readMoreLabel}
-                  <ArrowUpRight className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform duration-300" />
+                  <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

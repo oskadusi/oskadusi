@@ -3,86 +3,136 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Clock, Calendar, User } from "lucide-react";
 import { api } from "../lib/api";
 import type { BlogPost } from "../lib/api";
+import { blogConfig } from "../config";
 
-// Very simple markdown renderer (no external dependency)
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function formatInline(text: string): string {
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/`(.+?)`/g, "<code>$1</code>");
+}
+
+// Safe, conventional line-based markdown renderer
 function renderMarkdown(content: string): string {
-  return (
-    content
-      // H1
-      .replace(
-        /^# (.+)$/gm,
-        '<h1 class="text-3xl lg:text-4xl font-semibold text-white mt-10 mb-4 leading-tight">$1</h1>',
-      )
-      // H2
-      .replace(
-        /^## (.+)$/gm,
-        '<h2 class="text-2xl font-semibold text-white mt-8 mb-3">$1</h2>',
-      )
-      // H3
-      .replace(
-        /^### (.+)$/gm,
-        '<h3 class="text-xl font-medium text-white mt-6 mb-2">$1</h3>',
-      )
-      // Bold
-      .replace(
-        /\*\*(.+?)\*\*/g,
-        '<strong class="text-white font-semibold">$1</strong>',
-      )
-      // Italic
-      .replace(/\*(.+?)\*/g, '<em class="italic text-white/80">$1</em>')
-      // List items
-      .replace(
-        /^- (.+)$/gm,
-        '<li class="text-white/70 leading-relaxed mb-1 ml-4 list-disc">$1</li>',
-      )
-      // Wrap consecutive <li> in <ul>
-      .replace(
-        /(<li[^>]*>.*?<\/li>\n?)+/gs,
-        (match) => `<ul class="my-4 space-y-1">${match}</ul>`,
-      )
-      // Horizontal rule
-      .replace(/^---$/gm, '<hr class="border-white/10 my-8" />')
-      // Double newline = paragraph break
-      .replace(
-        /\n\n([^<])/g,
-        '</p><p class="text-white/65 leading-relaxed mb-4">$1',
-      )
-      // Wrap in paragraph if not already wrapped
-      .replace(/^([^<\n].+)$/gm, (line) => {
-        if (line.startsWith("<")) return line;
-        return `<p class="text-white/65 leading-relaxed mb-4">${line}</p>`;
-      })
-  );
+  const lines = content.split(/\r?\n/);
+  const html: string[] = [];
+  let inList = false;
+
+  const closeList = () => {
+    if (inList) {
+      html.push("</ul>");
+      inList = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeList();
+      continue;
+    }
+
+    if (line === "---") {
+      closeList();
+      html.push("<hr />");
+    } else if (line.startsWith("### ")) {
+      closeList();
+      html.push(`<h3>${formatInline(line.slice(4))}</h3>`);
+    } else if (line.startsWith("## ")) {
+      closeList();
+      html.push(`<h2>${formatInline(line.slice(3))}</h2>`);
+    } else if (line.startsWith("# ")) {
+      closeList();
+      html.push(`<h1>${formatInline(line.slice(2))}</h1>`);
+    } else if (line.startsWith("- ")) {
+      if (!inList) {
+        html.push("<ul>");
+        inList = true;
+      }
+      html.push(`<li>${formatInline(line.slice(2))}</li>`);
+    } else {
+      closeList();
+      html.push(`<p>${formatInline(line)}</p>`);
+    }
+  }
+
+  closeList();
+  return html.join("\n");
+}
+
+function getFallbackPost(slug: string): BlogPost | null {
+  const found = blogConfig.posts.find((p) => p.slug === slug);
+  if (!found) return null;
+  return {
+    id: found.id,
+    slug: found.slug,
+    title: found.title,
+    excerpt: found.excerpt,
+    content: `# ${found.title}\n\n${found.excerpt}`,
+    image: found.image,
+    category: found.category,
+    author: "OSKADUSI",
+    published: true,
+    published_at: found.date,
+    created_at: found.date,
+    read_time: parseInt(found.readTime, 10) || 3,
+  };
+}
+
+interface PostState {
+  slug: string;
+  post: BlogPost | null;
+  error: string | null;
 }
 
 export function BlogPostPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const [post, setPost] = useState<BlogPost | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<PostState | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     if (!slug) return;
-    // eslint-disable-next-line @typescript-eslint/no-floating-promises
-    setLoading(true);
+    let active = true;
+
     api
       .getPost(slug)
       .then((p) => {
-        setPost(p);
-        setLoading(false);
+        if (!active) return;
+        setState({ slug, post: p, error: null });
       })
       .catch((err) => {
-        setError(err.message);
-        setLoading(false);
+        if (!active) return;
+        const fallback = getFallbackPost(slug);
+        if (fallback) {
+          setState({ slug, post: fallback, error: null });
+        } else {
+          setState({ slug, post: null, error: err.message });
+        }
       });
+
+    return () => {
+      active = false;
+    };
   }, [slug]);
+
+  const loading = Boolean(slug && state?.slug !== slug);
+  const post = state && state.slug === slug ? state.post : null;
+  const error = state && state.slug === slug ? state.error : null;
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#080808] flex items-center justify-center">
-        <div className="w-8 h-8 border border-[#ea0000]/30 border-t-[#ea0000] rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-highlight/30 border-t-highlight rounded-full animate-spin" />
       </div>
     );
   }
@@ -90,10 +140,11 @@ export function BlogPostPage() {
   if (error || !post) {
     return (
       <div className="min-h-screen bg-[#080808] text-white flex flex-col items-center justify-center gap-6">
-        <p className="text-white/40 text-lg">Artikel tidak ditemukan</p>
+        <p className="text-white/50 text-lg">Artikel tidak ditemukan</p>
         <button
+          type="button"
           onClick={() => navigate("/blog")}
-          className="text-sm text-[#ea0000] hover:underline"
+          className="text-sm text-highlight hover:underline"
         >
           ← Kembali ke Blog
         </button>
@@ -102,44 +153,32 @@ export function BlogPostPage() {
   }
 
   return (
-    <div
-      className="min-h-screen bg-[#080808] text-white"
-      style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-    >
+    <div className="min-h-screen bg-[#080808] text-white">
       {/* Top bar */}
-      <div className="border-b border-white/8 sticky top-0 z-40 bg-[#080808]/90 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-6 lg:px-8 py-5 flex items-center justify-between">
+      <div className="border-b border-white/10 sticky top-0 z-40 bg-[#080808]/95 backdrop-blur-md">
+        <div className="max-w-4xl mx-auto px-6 lg:px-8 py-4 flex items-center justify-between">
           <Link
             to="/blog"
-            className="flex items-center gap-2 text-white/40 hover:text-white transition-colors duration-200 text-sm"
+            className="flex items-center gap-2 text-white/60 hover:text-white transition-colors duration-200 text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
             Semua Artikel
           </Link>
-          <img
-            src="/LOGO_OSKADUSI.png"
-            alt="OSKADUSI"
-            className="h-7 opacity-60"
-          />
+          <Link to="/">
+            <img
+              src="/LOGO_OSKADUSI.png"
+              alt="OSKADUSI"
+              className="h-8 w-auto object-contain"
+            />
+          </Link>
         </div>
       </div>
 
-      {/* Hero image */}
-      {post.image && (
-        <div className="w-full aspect-[21/9] overflow-hidden">
-          <img
-            src={post.image}
-            alt={post.title}
-            className="w-full h-full object-cover opacity-70"
-          />
-        </div>
-      )}
-
       {/* Article */}
-      <div className="max-w-3xl mx-auto px-6 lg:px-8 py-14">
+      <article className="max-w-3xl mx-auto px-6 lg:px-8 py-12 lg:py-16">
         {/* Category */}
-        <div className="mb-5">
-          <span className="inline-block px-3 py-1 bg-[#ea0000] text-white text-xs font-medium tracking-wider uppercase">
+        <div className="mb-4">
+          <span className="inline-block px-3 py-1 rounded bg-highlight text-white text-xs font-semibold tracking-wider uppercase">
             {post.category}
           </span>
         </div>
@@ -149,15 +188,8 @@ export function BlogPostPage() {
           {post.title}
         </h1>
 
-        {/* Excerpt */}
-        {post.excerpt && (
-          <p className="text-lg text-white/50 leading-relaxed mb-8 border-l-2 border-[#ea0000]/40 pl-4">
-            {post.excerpt}
-          </p>
-        )}
-
         {/* Meta */}
-        <div className="flex flex-wrap items-center gap-6 text-sm text-white/30 pb-8 mb-10 border-b border-white/8">
+        <div className="flex flex-wrap items-center gap-6 text-sm text-white/45 pb-8 mb-8 border-b border-white/10">
           <span className="flex items-center gap-2">
             <User className="w-4 h-4" />
             {post.author}
@@ -178,29 +210,47 @@ export function BlogPostPage() {
           </span>
         </div>
 
+        {/* Hero image */}
+        {post.image && (
+          <div className="w-full aspect-video rounded-lg overflow-hidden mb-10 border border-white/10 bg-[#141414]">
+            <img
+              src={post.image}
+              alt={post.title}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+
+        {/* Excerpt */}
+        {post.excerpt && (
+          <p className="text-lg text-white/70 leading-relaxed mb-8 border-l-2 border-highlight pl-4">
+            {post.excerpt}
+          </p>
+        )}
+
         {/* Content */}
         <div
-          className="prose-custom"
+          className="prose-dark"
           dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content) }}
         />
 
         {/* Footer */}
-        <div className="mt-16 pt-8 border-t border-white/8 flex items-center justify-between">
+        <div className="mt-16 pt-8 border-t border-white/10 flex items-center justify-between">
           <Link
             to="/blog"
-            className="flex items-center gap-2 text-sm text-white/40 hover:text-white transition-colors duration-200"
+            className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition-colors duration-200"
           >
             <ArrowLeft className="w-4 h-4" />
             Semua Artikel
           </Link>
           <Link
             to="/"
-            className="text-sm text-white/40 hover:text-white transition-colors duration-200"
+            className="text-sm text-white/60 hover:text-white transition-colors duration-200"
           >
             Beranda →
           </Link>
         </div>
-      </div>
+      </article>
     </div>
   );
 }

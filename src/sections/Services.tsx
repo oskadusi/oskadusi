@@ -1,240 +1,60 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { servicesConfig } from "../config";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useInView } from "../hooks/useInView";
 
 export function Services() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const subtitleRef = useRef<HTMLParagraphElement>(null);
-  const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const imageRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const mousePos = useRef({ x: 0, y: 0 });
-  const triggersRef = useRef<ScrollTrigger[]>([]);
+  const [sectionRef, inView] = useInView<HTMLElement>({ threshold: 0.1 });
 
   if (!servicesConfig.title || servicesConfig.services.length === 0)
     return null;
 
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    // Entry animation
-    const trigger = ScrollTrigger.create({
-      trigger: section,
-      start: "top 80%",
-      onEnter: () => {
-        const tl = gsap.timeline();
-
-        // Title slide in
-        tl.fromTo(
-          titleRef.current,
-          { y: 60, opacity: 0, letterSpacing: "20px" },
-          {
-            y: 0,
-            opacity: 1,
-            letterSpacing: "0px",
-            duration: 0.8,
-            ease: "expo.out",
-          },
-        );
-
-        // Subtitle blur
-        tl.fromTo(
-          subtitleRef.current,
-          { filter: "blur(15px)", opacity: 0 },
-          { filter: "blur(0)", opacity: 1, duration: 0.6, ease: "power2.out" },
-          "-=0.4",
-        );
-
-        // Service items stagger
-        itemsRef.current.forEach((item, i) => {
-          if (item) {
-            const line = item.querySelector(".service-line");
-            const number = item.querySelector(".service-number");
-
-            tl.fromTo(
-              line,
-              { width: 0 },
-              { width: "100%", duration: 1, ease: "expo.inOut" },
-              `-=${0.8 - i * 0.2}`,
-            );
-
-            tl.fromTo(
-              number,
-              { scale: 0.5, opacity: 0 },
-              {
-                scale: 1,
-                opacity: 1,
-                duration: 0.8,
-                ease: "elastic.out(1, 0.5)",
-              },
-              `-=0.7`,
-            );
-          }
-        });
-      },
-      once: true,
-    });
-    triggersRef.current.push(trigger);
-
-    return () => {
-      triggersRef.current.forEach((t) => t.kill());
-      triggersRef.current = [];
-    };
-  }, []);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const section = sectionRef.current;
-    if (!section || !imageRef.current) return;
-
-    const rect = section.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    mousePos.current = { x, y };
-
-    gsap.to(imageRef.current, {
-      x: x - 150,
-      y: y - 200,
-      duration: 0.15,
-      ease: "power2.out",
-    });
-  };
-
-  const handleItemEnter = (index: number) => {
-    setActiveIndex(index);
-    if (imageRef.current) {
-      gsap.to(imageRef.current, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.6,
-        ease: "expo.out",
-      });
-    }
-  };
-
-  const handleItemLeave = () => {
-    setActiveIndex(null);
-    if (imageRef.current) {
-      gsap.to(imageRef.current, {
-        opacity: 0,
-        scale: 0.9,
-        duration: 0.4,
-        ease: "power2.out",
-      });
-    }
-  };
-
-  const services = servicesConfig.services;
-
   return (
     <section
       ref={sectionRef}
-      id="services"
-      className="relative py-32 px-8 lg:px-16 bg-black overflow-hidden"
-      onMouseMove={handleMouseMove}
+      id="structure"
+      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#080808] border-t border-white/5"
     >
-      {/* Floating image preview */}
       <div
-        ref={imageRef}
-        className="fixed pointer-events-none z-50 w-[300px] h-[400px] opacity-0 border border-white/10"
-        style={{
-          willChange: "transform, opacity",
-        }}
+        className={`max-w-7xl mx-auto section-reveal ${inView ? "visible" : ""}`}
       >
-        {activeIndex !== null && (
-          <img
-            src={services[activeIndex].image}
-            alt={services[activeIndex].title}
-            className="w-full h-full object-cover"
-          />
-        )}
-      </div>
-
-      <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-20">
-          <p className="text-body-sm text-white/20 font-mono mb-4 tracking-widest">
-            03
-          </p>
-          <div className="section-tag mb-6">Structure</div>
-          <h2
-            ref={titleRef}
-            className="text-h1 lg:text-display-xl text-white font-medium mb-6"
-          >
+        <div className="max-w-2xl mb-14">
+          <div className="section-tag mb-4">Structure</div>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl text-white font-semibold mb-4">
             {servicesConfig.title}
           </h2>
-          <p ref={subtitleRef} className="text-body-lg text-white/60 max-w-2xl">
+          <p className="text-base lg:text-lg text-white/60">
             {servicesConfig.subtitle}
           </p>
         </div>
 
-        {/* Services list */}
-        <div className="space-y-0">
-          {services.map((service, index) => (
+        {/* Conventional 2-column organization structure cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+          {servicesConfig.services.map((service) => (
             <div
               key={service.id}
-              ref={(el) => {
-                itemsRef.current[index] = el;
-              }}
-              className="group relative"
-              onMouseEnter={() => handleItemEnter(index)}
-              onMouseLeave={handleItemLeave}
+              className="group flex flex-col sm:flex-row overflow-hidden rounded-lg bg-[#111111] border border-white/10 hover:border-highlight/40 transition-colors duration-300"
             >
-              {/* Top border line */}
-              <div
-                className="service-line h-px bg-white/20 group-hover:bg-highlight transition-colors duration-300"
-                style={{ willChange: "width" }}
-              />
+              <div className="sm:w-44 aspect-[4/3] sm:aspect-auto flex-shrink-0 overflow-hidden bg-[#181818]">
+                <img
+                  src={service.image}
+                  alt={service.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </div>
 
-              {/* Content */}
-              <div className="py-8 lg:py-12 flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-8 lg:gap-16">
-                  {/* Number */}
-                  <span
-                    className="service-number text-h5 lg:text-h4 text-white/30 font-light group-hover:text-highlight group-hover:scale-110 transition-all duration-300"
-                    style={{ willChange: "transform, color" }}
-                  >
-                    [{service.id}]
-                  </span>
-
-                  {/* Title */}
-                  <h3
-                    className={`text-h3 lg:text-h2 text-white font-normal transition-all duration-400 ${
-                      activeIndex !== null && activeIndex !== index
-                        ? "opacity-30"
-                        : "opacity-100"
-                    } ${activeIndex === index ? "text-shadow-glow" : ""}`}
-                    style={{
-                      textShadow:
-                        activeIndex === index
-                          ? "0 0 30px rgba(255,255,255,0.3)"
-                          : "none",
-                    }}
-                  >
-                    {service.title}
-                  </h3>
-                </div>
-
-                {/* Description */}
-                <p
-                  className={`hidden lg:block text-body text-white/40 max-w-xs text-right transition-opacity duration-300 ${
-                    activeIndex !== null && activeIndex !== index
-                      ? "opacity-30"
-                      : "opacity-100"
-                  }`}
-                >
+              <div className="p-6 flex flex-col justify-center">
+                <span className="text-xs font-mono text-highlight tracking-widest uppercase mb-2">
+                  Division {service.id}
+                </span>
+                <h3 className="text-xl font-semibold text-white mb-2">
+                  {service.title}
+                </h3>
+                <p className="text-sm text-white/65 leading-relaxed">
                   {service.description}
                 </p>
               </div>
-
-              {/* Bottom border for last item */}
-              {index === services.length - 1 && (
-                <div className="service-line h-px bg-white/20" />
-              )}
             </div>
           ))}
         </div>

@@ -1,147 +1,29 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Send } from "lucide-react";
+import { useState } from "react";
+import { Send, CheckCircle2 } from "lucide-react";
 import { contactConfig } from "../config";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useInView } from "../hooks/useInView";
 
 export function Contact() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const dividerRef = useRef<HTMLDivElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const imageRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const subtitleRef = useRef<HTMLParagraphElement>(null);
-  const inputsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const triggersRef = useRef<ScrollTrigger[]>([]);
-
+  const [sectionRef, inView] = useInView<HTMLElement>({ threshold: 0.1 });
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     projectType: "",
     message: "",
   });
-  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
 
   if (!contactConfig.title) return null;
 
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const trigger = ScrollTrigger.create({
-      trigger: section,
-      start: "top 80%",
-      onEnter: () => {
-        const tl = gsap.timeline();
-
-        // Diagonal divider line draw
-        tl.fromTo(
-          dividerRef.current,
-          { height: 0 },
-          { height: "100%", duration: 1.2, ease: "expo.inOut" },
-        );
-
-        // Form container slide
-        tl.fromTo(
-          formRef.current,
-          { x: -60, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.8, ease: "expo.out" },
-          "-=0.8",
-        );
-
-        // Image reveal
-        tl.fromTo(
-          imageRef.current,
-          {
-            scale: 1.1,
-            clipPath: "polygon(100% 0, 100% 0, 100% 100%, 100% 100%)",
-          },
-          {
-            scale: 1,
-            clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%)",
-            duration: 1,
-            ease: "expo.out",
-          },
-          "-=0.6",
-        );
-
-        // Title letter cascade
-        if (titleRef.current) {
-          const chars = titleRef.current.querySelectorAll(".char");
-          tl.fromTo(
-            chars,
-            { opacity: 0, y: 20 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.8,
-              stagger: 0.03,
-              ease: "power2.out",
-            },
-            "-=0.7",
-          );
-        }
-
-        // Subtitle
-        tl.fromTo(
-          subtitleRef.current,
-          { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" },
-          "-=0.5",
-        );
-
-        // Input fields stagger
-        inputsRef.current.forEach((input, i) => {
-          if (input) {
-            tl.fromTo(
-              input,
-              { y: 30, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" },
-              `-=${0.4 - i * 0.1}`,
-            );
-          }
-        });
-
-        // Submit button bounce
-        tl.fromTo(
-          buttonRef.current,
-          { scale: 0 },
-          { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" },
-          "-=0.3",
-        );
-      },
-      once: true,
-    });
-    triggersRef.current.push(trigger);
-
-    // Image parallax
-    const parallaxTrigger = ScrollTrigger.create({
-      trigger: section,
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 1,
-      onUpdate: (self) => {
-        if (imageRef.current) {
-          gsap.set(imageRef.current, {
-            y: -30 + self.progress * 60,
-          });
-        }
-      },
-    });
-    triggersRef.current.push(parallaxTrigger);
-
-    return () => {
-      triggersRef.current.forEach((t) => t.kill());
-      triggersRef.current = [];
-    };
-  }, []);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form submitted:", formData);
+    setSubmitted(true);
+    setFormData({
+      name: "",
+      email: "",
+      projectType: "",
+      message: "",
+    });
   };
 
   const handleInputChange = (
@@ -149,223 +31,157 @@ export function Contact() {
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >,
   ) => {
+    if (submitted) setSubmitted(false);
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
-
-  const titleChars = contactConfig.title.split("");
 
   return (
     <section
       ref={sectionRef}
       id="contact"
-      className="relative py-32 px-8 lg:px-16 bg-black overflow-hidden"
+      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#0c0c0c] border-t border-white/5"
     >
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-8 relative">
-          {/* Diagonal divider */}
-          <div
-            ref={dividerRef}
-            className="hidden lg:block absolute left-1/2 top-0 w-px bg-white/10"
-            style={{
-              transform: "rotate(12deg) translateX(-50%)",
-              transformOrigin: "top center",
-              willChange: "height",
-            }}
-          />
-
+      <div
+        className={`max-w-7xl mx-auto section-reveal ${inView ? "visible" : ""}`}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Form side */}
-          <form ref={formRef} onSubmit={handleSubmit} className="relative z-10">
-            {/* Title */}
-            <h2
-              ref={titleRef}
-              className="text-h2 lg:text-h1 text-white font-medium mb-4"
-            >
-              {titleChars.map((char, i) => (
-                <span key={i} className="char inline-block">
-                  {char}
-                </span>
-              ))}
+          <div className="lg:col-span-7">
+            <div className="section-tag mb-4">Contact</div>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl text-white font-semibold mb-4">
+              {contactConfig.title}
             </h2>
-
-            {/* Subtitle */}
-            <p ref={subtitleRef} className="text-body-lg text-white/60 mb-12">
+            <p className="text-base lg:text-lg text-white/60 mb-8">
               {contactConfig.subtitle}
             </p>
 
-            {/* Form fields */}
-            <div className="space-y-8">
-              {/* Name */}
+            {submitted && (
               <div
-                ref={(el) => {
-                  inputsRef.current[0] = el;
-                }}
-                className="relative"
+                role="status"
+                className="mb-6 p-4 rounded-md bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-sm flex items-center gap-3"
               >
-                <label
-                  className={`absolute left-0 transition-all duration-200 ${
-                    focusedField === "name" || formData.name
-                      ? "-top-6 text-body-sm text-white"
-                      : "top-3 text-body text-white/50"
-                  }`}
-                >
-                  {contactConfig.nameLabel}
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  onFocus={() => setFocusedField("name")}
-                  onBlur={() => setFocusedField(null)}
-                  className="w-full bg-transparent border-b border-white/20 py-3 text-white focus:outline-none focus:border-white transition-colors duration-300"
-                  required
-                />
-                <div
-                  className={`absolute bottom-0 left-0 h-px bg-white transition-all duration-300 ${
-                    focusedField === "name" ? "w-full" : "w-0"
-                  }`}
-                />
+                <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                <span>
+                  Terima kasih! Pesan Anda telah kami terima dan akan segera
+                  ditindaklanjuti.
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Name */}
+                <div>
+                  <label
+                    htmlFor="contact-name"
+                    className="block text-xs font-medium uppercase tracking-wider text-white/60 mb-2"
+                  >
+                    {contactConfig.nameLabel}
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    placeholder="Nama lengkap Anda"
+                    className="w-full rounded-md bg-[#141414] border border-white/15 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-highlight transition-colors"
+                    required
+                  />
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className="block text-xs font-medium uppercase tracking-wider text-white/60 mb-2"
+                  >
+                    {contactConfig.emailLabel}
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    placeholder="email@sekolah.sch.id"
+                    className="w-full rounded-md bg-[#141414] border border-white/15 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-highlight transition-colors"
+                    required
+                  />
+                </div>
               </div>
 
-              {/* Email */}
-              <div
-                ref={(el) => {
-                  inputsRef.current[1] = el;
-                }}
-                className="relative"
-              >
+              {/* Inquiry Type */}
+              <div>
                 <label
-                  className={`absolute left-0 transition-all duration-200 ${
-                    focusedField === "email" || formData.email
-                      ? "-top-6 text-body-sm text-white"
-                      : "top-3 text-body text-white/50"
-                  }`}
-                >
-                  {contactConfig.emailLabel}
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  onFocus={() => setFocusedField("email")}
-                  onBlur={() => setFocusedField(null)}
-                  className="w-full bg-transparent border-b border-white/20 py-3 text-white focus:outline-none focus:border-white transition-colors duration-300"
-                  required
-                />
-                <div
-                  className={`absolute bottom-0 left-0 h-px bg-white transition-all duration-300 ${
-                    focusedField === "email" ? "w-full" : "w-0"
-                  }`}
-                />
-              </div>
-
-              {/* Project Type */}
-              <div
-                ref={(el) => {
-                  inputsRef.current[2] = el;
-                }}
-                className="relative"
-              >
-                <label
-                  className={`absolute left-0 transition-all duration-200 ${
-                    focusedField === "projectType" || formData.projectType
-                      ? "-top-6 text-body-sm text-white"
-                      : "top-3 text-body text-white/50"
-                  }`}
+                  htmlFor="contact-projectType"
+                  className="block text-xs font-medium uppercase tracking-wider text-white/60 mb-2"
                 >
                   {contactConfig.projectTypeLabel}
                 </label>
                 <select
+                  id="contact-projectType"
                   name="projectType"
                   value={formData.projectType}
                   onChange={handleInputChange}
-                  onFocus={() => setFocusedField("projectType")}
-                  onBlur={() => setFocusedField(null)}
-                  className="w-full bg-transparent border-b border-white/20 py-3 text-white focus:outline-none focus:border-white transition-colors duration-300 appearance-none cursor-pointer"
+                  className="w-full rounded-md bg-[#141414] border border-white/15 px-4 py-3 text-sm text-white focus:outline-none focus:border-highlight transition-colors"
                 >
-                  <option value="" className="bg-black">
-                    {contactConfig.projectTypePlaceholder}
+                  <option value="" className="bg-[#141414] text-white/50">
+                    {contactConfig.projectTypePlaceholder || "Pilih kategori..."}
                   </option>
                   {contactConfig.projectTypeOptions.map((option) => (
                     <option
                       key={option.value}
                       value={option.value}
-                      className="bg-black"
+                      className="bg-[#141414] text-white"
                     >
                       {option.label}
                     </option>
                   ))}
                 </select>
-                <div
-                  className={`absolute bottom-0 left-0 h-px bg-white transition-all duration-300 ${
-                    focusedField === "projectType" ? "w-full" : "w-0"
-                  }`}
-                />
               </div>
 
               {/* Message */}
-              <div
-                ref={(el) => {
-                  inputsRef.current[3] = el;
-                }}
-                className="relative"
-              >
+              <div>
                 <label
-                  className={`absolute left-0 transition-all duration-200 ${
-                    focusedField === "message" || formData.message
-                      ? "-top-6 text-body-sm text-white"
-                      : "top-3 text-body text-white/50"
-                  }`}
+                  htmlFor="contact-message"
+                  className="block text-xs font-medium uppercase tracking-wider text-white/60 mb-2"
                 >
                   {contactConfig.messageLabel}
                 </label>
                 <textarea
+                  id="contact-message"
                   name="message"
                   value={formData.message}
                   onChange={handleInputChange}
-                  onFocus={() => setFocusedField("message")}
-                  onBlur={() => setFocusedField(null)}
                   rows={4}
-                  className="w-full bg-transparent border-b border-white/20 py-3 text-white focus:outline-none focus:border-white transition-colors duration-300 resize-none"
-                />
-                <div
-                  className={`absolute bottom-0 left-0 h-px bg-white transition-all duration-300 ${
-                    focusedField === "message" ? "w-full" : "w-0"
-                  }`}
+                  placeholder="Tulis pesan, ide, atau pertanyaan Anda..."
+                  className="w-full rounded-md bg-[#141414] border border-white/15 px-4 py-3 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-highlight transition-colors resize-y"
+                  required
                 />
               </div>
-            </div>
 
-            {/* Submit button */}
-            <button
-              ref={buttonRef}
-              type="submit"
-              className="mt-12 px-10 py-4 bg-highlight text-white text-body font-medium flex items-center gap-3 hover:bg-red-700 transition-colors duration-300 relative overflow-hidden group"
-            >
-              <span className="relative z-10">
-                {contactConfig.submitButtonText}
-              </span>
-              <Send className="w-5 h-5 relative z-10 group-hover:translate-x-1 transition-transform duration-300" />
-              <div className="absolute inset-0 bg-red-700 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]" />
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-md bg-highlight text-white text-sm font-semibold hover:bg-[#b30000] transition-colors duration-200"
+              >
+                <span>{contactConfig.submitButtonText}</span>
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
 
           {/* Image side */}
-          <div
-            ref={imageRef}
-            className="relative aspect-[2/3] lg:aspect-auto overflow-hidden"
-            style={{ willChange: "transform, clip-path" }}
-          >
-            <img
-              src={contactConfig.image}
-              alt="Contact"
-              className="w-full h-full object-cover"
-            />
-
-            {/* Decorative blocks */}
-            <div className="absolute -bottom-8 -left-8 w-32 h-32 bg-highlight/20" />
-            <div className="absolute -top-8 -right-8 w-24 h-24 bg-white/5" />
+          <div className="lg:col-span-5">
+            <div className="relative aspect-[4/5] rounded-lg overflow-hidden border border-white/10 bg-[#141414]">
+              <img
+                src={contactConfig.image}
+                alt="Contact OSKADUSI"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
         </div>
       </div>

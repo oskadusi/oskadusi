@@ -55,22 +55,28 @@ export function AdminPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
 
   useEffect(() => {
-    if (token) loadPosts();
-  }, [token]);
-
-  async function loadPosts() {
     if (!token) return;
-    setPostsLoading(true);
-    try {
-      const data = await api.getAllPosts(token);
-      setPosts(data);
-    } catch {
-      setToken(null);
-      localStorage.removeItem("oskadusi_admin_token");
-    } finally {
-      setPostsLoading(false);
-    }
-  }
+    let active = true;
+
+    api
+      .getAllPosts(token)
+      .then((data) => {
+        if (!active) return;
+        setPosts(data);
+      })
+      .catch(() => {
+        if (!active) return;
+        setToken(null);
+        localStorage.removeItem("oskadusi_admin_token");
+      })
+      .finally(() => {
+        if (active) setPostsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -101,9 +107,10 @@ export function AdminPage() {
   }
 
   function startEdit(post: BlogPostSummary) {
+    if (!token) return;
     setPostsLoading(true);
     api
-      .getPost(post.slug)
+      .getAdminPost(token, post.id)
       .then((full) => {
         setEditingPost(full);
         setForm({
@@ -114,26 +121,28 @@ export function AdminPage() {
           image: full.image,
           category: full.category,
           author: full.author,
-          published: full.published,
+          published: Boolean(full.published),
         });
         setSaveError("");
         setView("edit");
       })
-      .catch(() => {
-        setEditingPost(null);
-        setForm({
-          title: post.title,
-          slug: post.slug,
-          excerpt: post.excerpt,
-          content: "",
-          image: post.image,
-          category: post.category,
-          author: post.author,
-          published: post.published,
-        });
-        setView("edit");
+      .catch((err: unknown) => {
+        alert(err instanceof Error ? err.message : "Gagal memuat artikel");
       })
       .finally(() => setPostsLoading(false));
+  }
+
+  async function refreshPosts(authToken: string) {
+    setPostsLoading(true);
+    try {
+      const data = await api.getAllPosts(authToken);
+      setPosts(data);
+    } catch {
+      setToken(null);
+      localStorage.removeItem("oskadusi_admin_token");
+    } finally {
+      setPostsLoading(false);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -147,7 +156,7 @@ export function AdminPage() {
       } else if (editingPost) {
         await api.updatePost(token, editingPost.id, form);
       }
-      await loadPosts();
+      await refreshPosts(token);
       setView("list");
     } catch (err: unknown) {
       setSaveError(err instanceof Error ? err.message : "Gagal menyimpan");
@@ -160,7 +169,7 @@ export function AdminPage() {
     if (!token) return;
     try {
       await api.deletePost(token, id);
-      setPosts(posts.filter((p) => p.id !== id));
+      setPosts((prev) => prev.filter((p) => p.id !== id));
       setDeleteConfirm(null);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Gagal menghapus");
@@ -170,54 +179,59 @@ export function AdminPage() {
   // ── Login Screen ──────────────────────────────────────────────
   if (!token) {
     return (
-      <div
-        className="min-h-screen bg-[#080808] flex items-center justify-center px-6"
-        style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-      >
-        <div className="w-full max-w-sm">
-          <div className="mb-10">
+      <div className="min-h-screen bg-[#080808] flex items-center justify-center px-6">
+        <div className="w-full max-w-sm p-8 rounded-lg bg-[#111111] border border-white/10">
+          <div className="mb-8">
             <img
               src="/LOGO_OSKADUSI.png"
               alt="OSKADUSI"
-              className="h-10 mb-6 opacity-80"
+              className="h-9 mb-5 object-contain"
             />
             <h1 className="text-2xl font-semibold text-white">Admin Login</h1>
-            <p className="text-white/30 text-sm mt-1">
+            <p className="text-white/45 text-sm mt-1">
               OSKADUSI Content Management
             </p>
           </div>
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label
+                htmlFor="admin-username"
+                className="block text-xs text-white/60 mb-2 uppercase tracking-wider"
+              >
                 Username
               </label>
               <input
+                id="admin-username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-highlight transition-colors"
                 required
               />
             </div>
             <div>
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label
+                htmlFor="admin-password"
+                className="block text-xs text-white/60 mb-2 uppercase tracking-wider"
+              >
                 Password
               </label>
               <input
+                id="admin-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-highlight transition-colors"
                 required
               />
             </div>
             {loginError && (
-              <p className="text-[#ea0000] text-sm">{loginError}</p>
+              <p className="text-highlight text-sm">{loginError}</p>
             )}
             <button
               type="submit"
               disabled={loginLoading}
-              className="w-full bg-[#ea0000] text-white py-3 text-sm font-medium hover:bg-red-700 transition-colors duration-200 disabled:opacity-50"
+              className="w-full rounded-md bg-highlight text-white py-3 text-sm font-semibold hover:bg-[#b30000] transition-colors disabled:opacity-50"
             >
               {loginLoading ? "Masuk..." : "Masuk"}
             </button>
@@ -225,9 +239,9 @@ export function AdminPage() {
           <div className="mt-6">
             <Link
               to="/"
-              className="flex items-center gap-2 text-white/30 hover:text-white text-xs transition-colors duration-200"
+              className="flex items-center gap-2 text-white/45 hover:text-white text-xs transition-colors"
             >
-              <ArrowLeft className="w-3 h-3" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               Kembali ke Beranda
             </Link>
           </div>
@@ -239,20 +253,18 @@ export function AdminPage() {
   // ── Post Form (Create / Edit) ─────────────────────────────────
   if (view === "create" || view === "edit") {
     return (
-      <div
-        className="min-h-screen bg-[#080808] text-white"
-        style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-      >
-        <div className="border-b border-white/8 sticky top-0 z-40 bg-[#080808]/90 backdrop-blur-md">
+      <div className="min-h-screen bg-[#080808] text-white">
+        <div className="border-b border-white/10 sticky top-0 z-40 bg-[#080808]/95 backdrop-blur-md">
           <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
             <button
+              type="button"
               onClick={() => setView("list")}
-              className="flex items-center gap-2 text-white/40 hover:text-white text-sm transition-colors duration-200"
+              className="flex items-center gap-2 text-white/60 hover:text-white text-sm transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               {view === "create" ? "Batal" : "Kembali"}
             </button>
-            <span className="text-sm text-white/50">
+            <span className="text-sm font-medium text-white/60">
               {view === "create" ? "Artikel Baru" : "Edit Artikel"}
             </span>
           </div>
@@ -265,7 +277,7 @@ export function AdminPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Title */}
             <div className="lg:col-span-2">
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
                 Judul *
               </label>
               <input
@@ -280,14 +292,14 @@ export function AdminPage() {
                   }));
                 }}
                 placeholder="Judul artikel..."
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-lg focus:outline-none focus:border-[#ea0000] transition-colors duration-200"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-3 text-lg focus:outline-none focus:border-highlight transition-colors"
                 required
               />
             </div>
 
             {/* Slug */}
             <div>
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
                 Slug
               </label>
               <input
@@ -297,13 +309,13 @@ export function AdminPage() {
                   setForm((f) => ({ ...f, slug: e.target.value }))
                 }
                 placeholder="url-artikel"
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200 font-mono"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-3 text-sm focus:outline-none focus:border-highlight transition-colors font-mono"
               />
             </div>
 
             {/* Category */}
             <div>
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
                 Kategori
               </label>
               <select
@@ -311,7 +323,7 @@ export function AdminPage() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, category: e.target.value }))
                 }
-                className="w-full bg-[#111] border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200"
+                className="w-full rounded-md bg-[#141414] border border-white/15 text-white px-4 py-3 text-sm focus:outline-none focus:border-highlight transition-colors"
               >
                 {["Umum", "Events", "Programs", "Announcement"].map((c) => (
                   <option key={c} value={c}>
@@ -323,7 +335,7 @@ export function AdminPage() {
 
             {/* Author */}
             <div>
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
                 Penulis
               </label>
               <input
@@ -332,13 +344,13 @@ export function AdminPage() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, author: e.target.value }))
                 }
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-3 text-sm focus:outline-none focus:border-highlight transition-colors"
               />
             </div>
 
             {/* Image URL */}
             <div>
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
                 URL Gambar
               </label>
               <input
@@ -348,13 +360,13 @@ export function AdminPage() {
                   setForm((f) => ({ ...f, image: e.target.value }))
                 }
                 placeholder="/blog-1.jpg atau URL lengkap"
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-3 text-sm focus:outline-none focus:border-highlight transition-colors"
               />
             </div>
 
             {/* Excerpt */}
             <div className="lg:col-span-2">
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
                 Ringkasan
               </label>
               <textarea
@@ -364,14 +376,14 @@ export function AdminPage() {
                 }
                 placeholder="Deskripsi singkat artikel..."
                 rows={2}
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200 resize-none"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-3 text-sm focus:outline-none focus:border-highlight transition-colors resize-none"
               />
             </div>
 
             {/* Content */}
             <div className="lg:col-span-2">
-              <label className="block text-xs text-white/40 mb-2 uppercase tracking-wider">
-                Konten (Markdown didukung)
+              <label className="block text-xs text-white/60 mb-2 uppercase tracking-wider">
+                Konten (Markdown didukung) *
               </label>
               <textarea
                 value={form.content}
@@ -382,7 +394,7 @@ export function AdminPage() {
                   "# Judul\n\nIsi artikel di sini...\n\n## Sub-judul\n\nParagraf kedua."
                 }
                 rows={16}
-                className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-[#ea0000] transition-colors duration-200 resize-y font-mono"
+                className="w-full rounded-md bg-white/5 border border-white/15 text-white px-4 py-3 text-sm focus:outline-none focus:border-highlight transition-colors resize-y font-mono"
                 required
               />
             </div>
@@ -392,31 +404,33 @@ export function AdminPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
+              role="switch"
+              aria-checked={form.published}
               onClick={() =>
                 setForm((f) => ({ ...f, published: !f.published }))
               }
               className={`w-12 h-6 rounded-full transition-colors duration-200 relative flex-shrink-0 ${
-                form.published ? "bg-[#ea0000]" : "bg-white/15"
+                form.published ? "bg-highlight" : "bg-white/20"
               }`}
             >
               <span
-                className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform duration-200 ${
+                className={`absolute top-1 left-0 w-4 h-4 bg-white rounded-full transition-transform duration-200 ${
                   form.published ? "translate-x-7" : "translate-x-1"
                 }`}
               />
             </button>
-            <span className="text-sm text-white/60">
+            <span className="text-sm text-white/75">
               {form.published ? "Dipublikasikan" : "Draft"}
             </span>
           </div>
 
-          {saveError && <p className="text-[#ea0000] text-sm">{saveError}</p>}
+          {saveError && <p className="text-highlight text-sm">{saveError}</p>}
 
           <div className="flex gap-4 pt-4">
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-3 bg-[#ea0000] text-white text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors duration-200"
+              className="flex items-center gap-2 px-6 py-3 rounded-md bg-highlight text-white text-sm font-semibold hover:bg-[#b30000] disabled:opacity-50 transition-colors"
             >
               <Check className="w-4 h-4" />
               {saving ? "Menyimpan..." : "Simpan Artikel"}
@@ -424,7 +438,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={() => setView("list")}
-              className="flex items-center gap-2 px-6 py-3 border border-white/15 text-white/50 hover:text-white text-sm transition-colors duration-200"
+              className="flex items-center gap-2 px-6 py-3 rounded-md border border-white/15 text-white/60 hover:text-white text-sm transition-colors"
             >
               <X className="w-4 h-4" />
               Batal
@@ -437,32 +451,30 @@ export function AdminPage() {
 
   // ── Post List ─────────────────────────────────────────────────
   return (
-    <div
-      className="min-h-screen bg-[#080808] text-white"
-      style={{ fontFamily: '"Plus Jakarta Sans", sans-serif' }}
-    >
+    <div className="min-h-screen bg-[#080808] text-white">
       {/* Header */}
-      <div className="border-b border-white/8 sticky top-0 z-40 bg-[#080808]/90 backdrop-blur-md">
+      <div className="border-b border-white/10 sticky top-0 z-40 bg-[#080808]/95 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <img
               src="/LOGO_OSKADUSI.png"
               alt="OSKADUSI"
-              className="h-8 opacity-80"
+              className="h-8 object-contain"
             />
             <span className="text-white/20">|</span>
-            <span className="text-sm text-white/50">Admin Panel</span>
+            <span className="text-sm text-white/60">Admin Panel</span>
           </div>
           <div className="flex items-center gap-4">
             <Link
               to="/"
-              className="text-white/30 hover:text-white text-xs transition-colors duration-200"
+              className="text-white/50 hover:text-white text-xs transition-colors"
             >
               Lihat Site
             </Link>
             <button
+              type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 text-white/30 hover:text-white text-xs transition-colors duration-200"
+              className="flex items-center gap-1.5 text-white/50 hover:text-white text-xs transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               Keluar
@@ -478,13 +490,14 @@ export function AdminPage() {
             <h1 className="text-2xl font-semibold text-white">
               Kelola Artikel
             </h1>
-            <p className="text-white/30 text-sm mt-1">
+            <p className="text-white/45 text-sm mt-1">
               {posts.length} artikel total
             </p>
           </div>
           <button
+            type="button"
             onClick={startCreate}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#ea0000] text-white text-sm font-medium hover:bg-red-700 transition-colors duration-200"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-md bg-highlight text-white text-sm font-semibold hover:bg-[#b30000] transition-colors"
           >
             <Plus className="w-4 h-4" />
             Artikel Baru
@@ -494,106 +507,115 @@ export function AdminPage() {
         {/* Posts table */}
         {postsLoading ? (
           <div className="flex items-center justify-center py-24">
-            <div className="w-6 h-6 border border-[#ea0000]/30 border-t-[#ea0000] rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-highlight/30 border-t-highlight rounded-full animate-spin" />
           </div>
         ) : posts.length === 0 ? (
-          <div className="text-center py-24">
-            <p className="text-white/20 mb-4">Belum ada artikel.</p>
+          <div className="text-center py-24 rounded-lg border border-white/10 bg-[#111111]">
+            <p className="text-white/40 mb-4">Belum ada artikel.</p>
             <button
+              type="button"
               onClick={startCreate}
-              className="text-[#ea0000] text-sm hover:underline"
+              className="text-highlight text-sm hover:underline"
             >
               Buat artikel pertama →
             </button>
           </div>
         ) : (
-          <div className="space-y-0">
-            {/* Table header */}
-            <div className="grid grid-cols-12 gap-4 px-4 py-3 text-xs text-white/25 uppercase tracking-wider border-b border-white/8">
+          <div className="rounded-lg border border-white/10 overflow-hidden bg-[#111111]">
+            <div className="hidden sm:grid grid-cols-12 gap-4 px-5 py-3 text-xs text-white/40 uppercase tracking-wider border-b border-white/10 bg-white/[0.02]">
               <div className="col-span-5">Judul</div>
               <div className="col-span-2">Kategori</div>
               <div className="col-span-2">Status</div>
               <div className="col-span-2">Tanggal</div>
-              <div className="col-span-1"></div>
+              <div className="col-span-1 text-right">Aksi</div>
             </div>
 
-            {posts.map((post) => (
-              <div
-                key={post.id}
-                className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-white/5 hover:bg-white/[0.03] transition-colors duration-200 group items-center"
-              >
-                <div className="col-span-5">
-                  <p className="text-white text-sm font-medium truncate">
-                    {post.title}
-                  </p>
-                  <p className="text-white/25 text-xs font-mono mt-0.5">
-                    {post.slug}
-                  </p>
-                </div>
-                <div className="col-span-2">
-                  <span className="text-xs text-white/40">{post.category}</span>
-                </div>
-                <div className="col-span-2">
-                  {post.published ? (
-                    <span className="flex items-center gap-1.5 text-xs text-green-400/70">
-                      <Eye className="w-3 h-3" /> Published
+            <div className="divide-y divide-white/5">
+              {posts.map((post) => (
+                <div
+                  key={post.id}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4 px-5 py-4 hover:bg-white/[0.03] transition-colors items-center"
+                >
+                  <div className="sm:col-span-5 min-w-0">
+                    <p className="text-white text-sm font-medium truncate">
+                      {post.title}
+                    </p>
+                    <p className="text-white/35 text-xs font-mono mt-0.5 truncate">
+                      {post.slug}
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-xs text-white/60">
+                      {post.category}
                     </span>
-                  ) : (
-                    <span className="flex items-center gap-1.5 text-xs text-white/25">
-                      <EyeOff className="w-3 h-3" /> Draft
+                  </div>
+                  <div className="sm:col-span-2">
+                    {post.published ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400">
+                        <Eye className="w-3.5 h-3.5" /> Published
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-white/40">
+                        <EyeOff className="w-3.5 h-3.5" /> Draft
+                      </span>
+                    )}
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-xs text-white/40">
+                      {post.published_at
+                        ? new Date(post.published_at).toLocaleDateString(
+                            "id-ID",
+                            {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                            },
+                          )
+                        : "—"}
                     </span>
-                  )}
-                </div>
-                <div className="col-span-2">
-                  <span className="text-xs text-white/25">
-                    {post.published_at
-                      ? new Date(post.published_at).toLocaleDateString(
-                          "id-ID",
-                          {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          },
-                        )
-                      : "—"}
-                  </span>
-                </div>
-                <div className="col-span-1 flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                  <button
-                    onClick={() => startEdit(post)}
-                    className="text-white/30 hover:text-white transition-colors duration-200"
-                    title="Edit"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  {deleteConfirm === post.id ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleDelete(post.id)}
-                        className="text-[#ea0000] hover:text-red-400 transition-colors duration-200"
-                        title="Konfirmasi hapus"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setDeleteConfirm(null)}
-                        className="text-white/30 hover:text-white transition-colors duration-200"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
+                  </div>
+                  <div className="sm:col-span-1 flex items-center sm:justify-end gap-3">
                     <button
-                      onClick={() => setDeleteConfirm(post.id)}
-                      className="text-white/30 hover:text-[#ea0000] transition-colors duration-200"
-                      title="Hapus"
+                      type="button"
+                      onClick={() => startEdit(post)}
+                      className="text-white/50 hover:text-white transition-colors"
+                      title="Edit"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Pencil className="w-4 h-4" />
                     </button>
-                  )}
+                    {deleteConfirm === post.id ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(post.id)}
+                          className="text-highlight hover:text-red-400 transition-colors"
+                          title="Konfirmasi hapus"
+                        >
+                          <Check className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteConfirm(null)}
+                          className="text-white/50 hover:text-white transition-colors"
+                          title="Batal"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirm(post.id)}
+                        className="text-white/50 hover:text-highlight transition-colors"
+                        title="Hapus"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
       </div>
