@@ -38,6 +38,8 @@ export function Footer() {
             </p>
             <a
               href={footerConfig.ctaHref}
+              target={footerConfig.ctaHref.startsWith("http") ? "_blank" : undefined}
+              rel={footerConfig.ctaHref.startsWith("http") ? "noopener noreferrer" : undefined}
               className="inline-flex items-center gap-2 text-sm font-semibold text-highlight hover:underline"
             >
               {footerConfig.ctaText}

@@ -1,24 +1,21 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Navigation } from "./components/Navigation";
 import { Hero } from "./sections/Hero";
 import { About } from "./sections/About";
 import { Works } from "./sections/Works";
-import { Services } from "./sections/Services";
 import { FAQ } from "./sections/FAQ";
-import { Testimonials } from "./sections/Testimonials";
 import { Pricing } from "./sections/Pricing";
-import { Blog } from "./sections/Blog";
-import { Contact } from "./sections/Contact";
 import { Footer } from "./sections/Footer";
 import { siteConfig } from "./config";
 
-const BlogPage = lazy(() =>
-  import("./pages/BlogPage").then((m) => ({ default: m.BlogPage })),
-);
-const BlogPostPage = lazy(() =>
-  import("./pages/BlogPostPage").then((m) => ({ default: m.BlogPostPage })),
-);
+// Temporarily disabled until blogging system is ready
+// const BlogPage = lazy(() =>
+//   import("./pages/BlogPage").then((m) => ({ default: m.BlogPage })),
+// );
+// const BlogPostPage = lazy(() =>
+//   import("./pages/BlogPostPage").then((m) => ({ default: m.BlogPostPage })),
+// );
 const AdminPage = lazy(() =>
   import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })),
 );
@@ -38,12 +35,8 @@ function HomePage() {
         <Hero />
         <About />
         <Works />
-        <Services />
         <Pricing />
-        <Testimonials />
         <FAQ />
-        <Blog />
-        <Contact />
       </main>
 
       <Footer />
@@ -65,8 +58,8 @@ function App() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/blog" element={<BlogPage />} />
-          <Route path="/blog/:slug" element={<BlogPostPage />} />
+          <Route path="/blog" element={<Navigate to="/" replace />} />
+          <Route path="/blog/*" element={<Navigate to="/" replace />} />
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </Suspense>

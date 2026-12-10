@@ -34,10 +34,8 @@ export const navigationConfig: NavigationConfig = {
   items: [
     { label: "About", href: "#about" },
     { label: "Programs", href: "#programs" },
-    { label: "Structure", href: "#structure" },
     { label: "Events", href: "#events" },
-    { label: "News", href: "#blog" },
-    { label: "Contact", href: "#contact" },
+    { label: "FAQ", href: "#faq" },
   ],
 };
 
@@ -114,31 +112,73 @@ export interface WorksConfig {
 export const worksConfig: WorksConfig = {
   title: "Our Programs",
   subtitle:
-    "Initiatives designed to enrich student life and develop future leaders.",
+    "Berbagai program kerja dan kegiatan nyata OSKADUSI dalam membangun karakter, kebersamaan, dan kreativitas siswa SMKN 2 Kota Bekasi.",
   projects: [
     {
       id: 1,
-      title: "Leadership Academy",
-      category: "Development",
-      image: "/program-1.jpg",
+      title: "Fun Run Classmeet",
+      category: "Olahraga & Classmeet",
+      image: "/programs/fun-run.webp",
     },
     {
       id: 2,
-      title: "Community Outreach",
-      category: "Service",
-      image: "/program-2.jpg",
+      title: "Upacara HUT RI 17 Agustus",
+      category: "Nasionalisme",
+      image: "/programs/upacara-17-agustus.webp",
     },
     {
       id: 3,
-      title: "Mentorship Program",
-      category: "Support",
-      image: "/program-3.jpg",
+      title: "Semarak Kemerdekaan 18 Agustus",
+      category: "Perayaan & Lomba",
+      image: "/programs/semarak-18-agustus.webp",
     },
     {
       id: 4,
-      title: "Innovation Challenge",
-      category: "Competition",
-      image: "/program-4.jpg",
+      title: "Lomba Semarak Guru",
+      category: "Apresiasi Guru",
+      image: "/programs/lomba-guru.webp",
+    },
+    {
+      id: 5,
+      title: "Peringatan Hari Pahlawan",
+      category: "Hari Besar Nasional",
+      image: "/programs/hari-pahlawan.webp",
+    },
+    {
+      id: 6,
+      title: "Peringatan Hari Guru",
+      category: "Apresiasi Guru",
+      image: "/programs/hari-guru.webp",
+    },
+    {
+      id: 7,
+      title: "Penguatan Pendidikan Karakter",
+      category: "Pembinaan Karakter",
+      image: "/programs/ppk.webp",
+    },
+    {
+      id: 8,
+      title: "Upacara, Selidik, Korsa, Jumpa Tabah & Gerasi",
+      category: "Pembiasaan Rutin",
+      image: "/programs/pembiasaan-rutin.webp",
+    },
+    {
+      id: 9,
+      title: "Senam Bersama",
+      category: "Kesehatan & Kebugaran",
+      image: "/programs/senam-bersama.webp",
+    },
+    {
+      id: 10,
+      title: "Aksi School Cleaning Up",
+      category: "Peduli Lingkungan",
+      image: "/programs/school-cleaning-up.webp",
+    },
+    {
+      id: 11,
+      title: "Gerakan Bersih Sekolah",
+      category: "Peduli Lingkungan",
+      image: "/programs/bersih-sekolah.webp",
     },
   ],
 };
@@ -249,8 +289,8 @@ export const testimonialsConfig: TestimonialsConfig = {
 export interface PricingPlan {
   id: number;
   name: string;
-  price: number;
-  unit: string;
+  price?: number;
+  unit?: string;
   featured: boolean;
   features: string[];
 }
@@ -271,8 +311,6 @@ export const pricingConfig: PricingConfig = {
     {
       id: 1,
       name: "Classmeet Competition",
-      price: 25000,
-      unit: "per class",
       featured: true,
       features: [
         "Lomba Kompetitif antar kelas",
@@ -284,8 +322,6 @@ export const pricingConfig: PricingConfig = {
     {
       id: 2,
       name: "Pentas Seni (PENSI)",
-      price: 15000,
-      unit: "ticket",
       featured: false,
       features: [
         "Penampilan band & dance",
@@ -297,8 +333,6 @@ export const pricingConfig: PricingConfig = {
     {
       id: 4,
       name: "MPLS 2027",
-      price: 0,
-      unit: "mandatory",
       featured: false,
       features: [
         "Pengenalan lingkungan sekolah",
@@ -472,9 +506,8 @@ export const footerConfig: FooterConfig = {
     { label: "Home", href: "#hero" },
     { label: "About Us", href: "#about" },
     { label: "Programs", href: "#programs" },
-    { label: "Structure", href: "#structure" },
     { label: "Events", href: "#events" },
-    { label: "Blog & News", href: "/blog" },
+    { label: "FAQ", href: "#faq" },
   ],
   navLinks2: [
     {
@@ -499,7 +532,7 @@ export const footerConfig: FooterConfig = {
     },
   ],
   ctaText: "Join Us",
-  ctaHref: "#contact",
+  ctaHref: "https://www.instagram.com/osissmkn2bekasi/",
   copyright: "© 2026 OSKADUSI. All rights reserved.",
   tagline: "Leading with purpose, serving with passion",
 };

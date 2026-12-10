@@ -13,7 +13,7 @@ export function Pricing() {
     <section
       ref={sectionRef}
       id="events"
-      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#0c0c0c] border-t border-white/5"
+      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#080808] border-t border-white/5"
     >
       <div
         className={`max-w-6xl mx-auto section-reveal ${inView ? "visible" : ""}`}
@@ -45,32 +45,13 @@ export function Pricing() {
               )}
 
               <div>
-                <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-center justify-between gap-2 pb-5 mb-6 border-b border-white/10">
                   <h3 className="text-xl font-semibold text-white">
                     {plan.name}
                   </h3>
                   {plan.featured && (
                     <span className="px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider bg-highlight/20 text-highlight border border-highlight/30 rounded-full">
                       Featured
-                    </span>
-                  )}
-                </div>
-
-                {/* Price */}
-                <div className="mb-6 pb-6 border-b border-white/10">
-                  <span className="text-2xl lg:text-3xl font-bold tabular-nums text-white">
-                    {plan.price === 0
-                      ? "Gratis"
-                      : `Rp ${plan.price.toLocaleString("id-ID")}`}
-                  </span>
-                  {plan.price !== 0 && (
-                    <span className="text-sm ml-2 text-white/55">
-                      / {plan.unit}
-                    </span>
-                  )}
-                  {plan.price === 0 && (
-                    <span className="text-sm ml-2 text-white/55">
-                      ({plan.unit})
                     </span>
                   )}
                 </div>
@@ -91,7 +72,9 @@ export function Pricing() {
 
               {/* CTA Link */}
               <a
-                href="#contact"
+                href="https://www.instagram.com/osissmkn2bekasi/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className={`w-full py-3.5 rounded-md text-center text-sm font-semibold transition-colors duration-200 ${
                   plan.featured
                     ? "bg-highlight text-white hover:bg-[#b30000]"

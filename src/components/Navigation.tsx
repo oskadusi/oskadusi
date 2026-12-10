@@ -67,8 +67,9 @@ export function Navigation() {
             </a>
           ))}
           <a
-            href="#contact"
-            onClick={(e) => handleNavClick(e, "#contact")}
+            href="https://www.instagram.com/osissmkn2bekasi/"
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-4 py-2 rounded-md bg-highlight text-white text-sm font-medium hover:bg-[#b30000] transition-colors duration-200"
           >
             Join Us
@@ -108,8 +109,10 @@ export function Navigation() {
             </a>
           ))}
           <a
-            href="#contact"
-            onClick={(e) => handleNavClick(e, "#contact")}
+            href="https://www.instagram.com/osissmkn2bekasi/"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setIsMobileMenuOpen(false)}
             className="mt-2 w-full py-3 rounded-md bg-highlight text-center text-white text-sm font-semibold hover:bg-[#b30000] transition-colors"
           >
             Join Us
