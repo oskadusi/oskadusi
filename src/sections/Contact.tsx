@@ -39,7 +39,7 @@ export function Contact() {
     <section
       ref={sectionRef}
       id="contact"
-      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#0c0c0c] border-t border-white/5"
+      className="relative py-24 lg:py-32 px-6 lg:px-12 bg-[#080808] border-t border-white/5"
     >
       <div
         className={`max-w-7xl mx-auto section-reveal ${inView ? "visible" : ""}`}

@@ -26,14 +26,14 @@ export function Works() {
           </p>
         </div>
 
-        {/* Conventional 4-column responsive program grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Conventional 3-column responsive program grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {worksConfig.projects.map((project) => (
             <article
               key={project.id}
               className="group relative rounded-lg overflow-hidden bg-[#141414] border border-white/10 hover:border-highlight/50 transition-all duration-300"
             >
-              <div className="aspect-[3/4] overflow-hidden relative">
+              <div className="aspect-[4/3] overflow-hidden relative">
                 <img
                   src={project.image}
                   alt={project.title}
@@ -47,7 +47,7 @@ export function Works() {
                   <span className="inline-block text-xs font-semibold uppercase tracking-wider text-highlight mb-1.5">
                     {project.category}
                   </span>
-                  <h3 className="text-xl text-white font-semibold">
+                  <h3 className="text-lg lg:text-xl text-white font-semibold leading-snug">
                     {project.title}
                   </h3>
                 </div>
